@@ -185,7 +185,7 @@ struct SecurityTradeCreationTests {
         #expect(result.securityName == BaseRepository.stringValue(security, "pName"))
         #expect(abs(result.shares - 250000) < 0.000001)
         #expect(abs(result.pricePerShare - 1) < 0.000001)
-        #expect(abs(result.amount - 250000) < 0.000001)
+        #expect(abs(result.amount + 250000) < 0.000001)
 
         let lineItems = try LineItemRepository(container: vault.container).getForTransactionPK(result.id)
         #expect(lineItems.count == 2)
@@ -204,7 +204,7 @@ struct SecurityTradeCreationTests {
         let trade = try #require(trades.first { $0.id == result.id })
         #expect(trade.type == "Buy")
         #expect(abs(trade.shares - 250000) < 0.000001)
-        #expect(abs(trade.amount - 250000) < 0.000001)
+        #expect(abs(trade.amount + 250000) < 0.000001)
 
         let ctx = vault.container.viewContext
         let txRequest = NSFetchRequest<NSManagedObject>(entityName: "Transaction")
@@ -221,9 +221,56 @@ struct SecurityTradeCreationTests {
         #expect(xml.contains("<field enum=\"IGGCSyncAccountingTransactionBaseType\" name=\"baseType\">buy</field>"))
         #expect(xml.contains("<field type=\"decimal\" name=\"shares\">250000</field>"))
         #expect(xml.contains("<field type=\"decimal\" name=\"pricePerShare\">1</field>"))
-        #expect(xml.contains("<field type=\"decimal\" name=\"cost\">250000</field>"))
+        #expect(xml.contains("<field type=\"decimal\" name=\"cost\">-250000</field>"))
         #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">-250000</field>"))
         #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">250000</field>"))
+    }
+
+    @Test("createSecurityTrade spends cash on a buy whatever the amount's sign, and refuses a wrong-signed cash line")
+    func createSecurityTradeBuySign() throws {
+        let vault = try TestVaultHelper.createFreshVault()
+        defer { TestVaultHelper.cleanup(vault) }
+
+        let (_, eur) = try TestVaultHelper.seedCurrencies(in: vault.container)
+        _ = try TestVaultHelper.seedTransactionTypes(in: vault.container)
+        _ = try TestVaultHelper.seedSyncedDocument(in: vault.container)
+        let account = try TestVaultHelper.seedInvestmentAccount(in: vault.container, currency: eur)
+        _ = try TestVaultHelper.seedSecurity(in: vault.container, symbol: "SGN", currency: eur)
+
+        let repo = SecurityRepository(container: vault.container, syncBlobUpdater: SyncBlobUpdater(container: vault.container))
+        let accountPK = BaseRepository.extractPK(from: account.objectID)
+        let accounts = AccountRepository(container: vault.container)
+        let before = try accounts.getBalance(accountId: accountPK)
+
+        let buy = try repo.createSecurityTrade(
+            accountId: accountPK, symbol: "SGN", shares: 10, pricePerShare: 25, amount: 250,
+            cashLineItemAmount: -250, date: "2026-10-09"
+        )
+        #expect(abs(buy.amount + 250) < 0.000001)
+        #expect(abs(try accounts.getBalance(accountId: accountPK) - (before - 250)) < 0.000001)
+
+        let sell = try repo.createSecurityTrade(
+            accountId: accountPK, symbol: "SGN", shares: -4, pricePerShare: 30, amount: -120,
+            cashLineItemAmount: 120, date: "2026-10-10"
+        )
+        #expect(abs(sell.amount - 120) < 0.000001)
+        #expect(abs(try accounts.getBalance(accountId: accountPK) - (before - 130)) < 0.000001)
+
+        #expect(throws: ToolError.self) {
+            try repo.createSecurityTrade(
+                accountId: accountPK, symbol: "SGN", shares: 1, pricePerShare: 25, amount: 25,
+                cashLineItemAmount: 25, date: "2026-10-11"
+            )
+        }
+        #expect(throws: ToolError.self) {
+            try repo.createSecurityTrade(
+                accountId: accountPK, symbol: "SGN", shares: -1, pricePerShare: 25, amount: 25,
+                cashLineItemAmount: -25, date: "2026-10-11"
+            )
+        }
+
+        let fixed = try repo.updateSecurityLineItem(transactionId: buy.id, amount: 260)
+        #expect(abs(fixed.amount + 260) < 0.000001)
     }
 
     @Test("createSecurityIncome creates native dividend income")

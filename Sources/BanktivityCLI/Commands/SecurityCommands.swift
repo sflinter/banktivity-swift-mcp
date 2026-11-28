@@ -537,7 +537,7 @@ struct Securities: AsyncParsableCommand {
         @Option(name: .long, help: "Price per share")
         var pricePerShare: Double
 
-        @Option(name: .long, parsing: .unconditional, help: "Security trade amount/cost")
+        @Option(name: .long, parsing: .unconditional, help: "Security trade amount/cost. The sign follows the trade (stored negative for a buy, positive for a sell), and this amount is what moves the account's cash.")
         var amount: Double
 
         @Option(name: .long, help: "Commission or fee amount")
@@ -673,7 +673,7 @@ struct Securities: AsyncParsableCommand {
         @Option(name: .long, help: "Transaction title")
         var title: String?
 
-        @Option(name: .long, parsing: .unconditional, help: "Security cost/principal amount. This does not change investment-account cash line items unless --cash-line-amount is also supplied")
+        @Option(name: .long, parsing: .unconditional, help: "Security cost/principal amount. This does not change investment-account cash line items unless --cash-line-amount is also supplied. The sign follows the trade (stored negative for a buy, positive for a sell), and this amount is what moves the account's cash.")
         var amount: Double?
 
         @Option(name: .long, help: "Movement type. Accepts: \(SecurityRepository.shareMovementTypeNames). Defaults to buy or sell by the sign of --shares")
@@ -716,7 +716,7 @@ struct Securities: AsyncParsableCommand {
         @Option(name: .long, help: "Price per share")
         var pricePerShare: Double?
 
-        @Option(name: .long, parsing: .unconditional, help: "Security cost/principal amount. This does not change investment-account cash line items unless --cash-line-amount is also supplied")
+        @Option(name: .long, parsing: .unconditional, help: "Security cost/principal amount. This does not change investment-account cash line items unless --cash-line-amount is also supplied. The sign follows the trade (stored negative for a buy, positive for a sell), and this amount is what moves the account's cash.")
         var amount: Double?
 
         @Option(name: .long, help: "Commission or fee amount")

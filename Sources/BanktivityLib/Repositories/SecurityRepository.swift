@@ -187,6 +187,8 @@ public final class SecurityRepository: BaseRepository, @unchecked Sendable {
             throw ToolError.invalidInput("shares must be non-zero")
         }
         _ = try Self.validatedPricePerShare(pricePerShare, shares: shares, amount: nil, baseType: shares < 0 ? 101 : 100)
+        let amount = Self.signedTradeAmount(amount, baseType: shares < 0 ? 101 : 100)
+        try Self.validateCashLineSign(cashLineItemAmount, baseType: shares < 0 ? 101 : 100)
         guard DateConversion.fromISO(date) != nil else {
             throw ToolError.invalidInput("date must be YYYY-MM-DD")
         }
@@ -814,6 +816,26 @@ public final class SecurityRepository: BaseRepository, @unchecked Sendable {
     /// given a price) need a positive one, taken from `price` or derived from
     /// `amount / shares`. Share moves and splits without a price store nil,
     /// never 0 (see `zeroPriceMessage`).
+    /// Banktivity stores a buy's security-line amount (the sync blob's `cost`) as negative and a
+    /// sell's as positive, and `accountAmount` takes the cash effect from it, so the sign comes
+    /// from the trade direction whatever the caller passes. Other base types are left as given.
+    static func signedTradeAmount(_ amount: Double, baseType: Int) -> Double {
+        switch baseType {
+        case 100: return -abs(amount)
+        case 101: return abs(amount)
+        default: return amount
+        }
+    }
+
+    static func validateCashLineSign(_ cashLineItemAmount: Double, baseType: Int) throws {
+        if baseType == 100 && cashLineItemAmount > 0 {
+            throw ToolError.invalidInput("cash line amount must be negative (or zero) for a buy")
+        }
+        if baseType == 101 && cashLineItemAmount < 0 {
+            throw ToolError.invalidInput("cash line amount must be positive (or zero) for a sell")
+        }
+    }
+
     static func validatedPricePerShare(_ price: Double?, shares: Double, amount: Double?, baseType: Int16) throws -> Double? {
         if let price {
             guard price > 0 else { throw ToolError.invalidInput(zeroPriceMessage) }
@@ -1139,8 +1161,12 @@ public final class SecurityRepository: BaseRepository, @unchecked Sendable {
             if let pricePerShare = pricePerShare {
                 sli.setValue(pricePerShare as NSNumber, forKey: "pPricePerShare")
             }
+            let tradeBaseType = Self.relatedObject(tx, "pTransactionType").map { Self.intValue($0, "pBaseType") } ?? 0
             if let amount = amount {
-                sli.setValue(amount as NSNumber, forKey: "pAmount")
+                sli.setValue(Self.signedTradeAmount(amount, baseType: tradeBaseType) as NSNumber, forKey: "pAmount")
+            }
+            if let cashLineItemAmount {
+                try Self.validateCashLineSign(cashLineItemAmount, baseType: tradeBaseType)
             }
             if let commission = commission {
                 sli.setValue(commission as NSNumber, forKey: "pCommission")
