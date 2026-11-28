@@ -304,7 +304,7 @@ struct SyncRecordTests {
         let accountLine = try #require(lineItems.first { $0.accountId == accountPK })
         let balancingLine = try #require(lineItems.first { $0.accountId == 0 })
         #expect(accountLine.amount == -125)
-        #expect(balancingLine.amount == 125)
+        #expect(balancingLine.amount == 0)
         #expect(accountLine.runningBalance == -125)
 
         let request = NSFetchRequest<NSManagedObject>(entityName: "SyncedHostedEntity")
@@ -430,7 +430,7 @@ struct SyncRecordTests {
         let accountLine = try #require(lineItems.first { $0.accountId == accountPK })
         let categoryLine = try #require(lineItems.first { $0.accountId != accountPK })
         #expect(abs(accountLine.amount - 596.06) < 0.000001)
-        #expect(abs(categoryLine.amount + 596.06) < 0.000001)
+        #expect(categoryLine.amount == 0)
 
         let request = NSFetchRequest<NSManagedObject>(entityName: "SyncedHostedEntity")
         request.predicate = NSPredicate(format: "pLocalID == %@", txUUID)

@@ -728,7 +728,7 @@ struct Securities: AsyncParsableCommand {
         @Option(name: .long, help: "Security ID (alternative to --symbol)")
         var securityId: Int?
 
-        @Option(name: .long, parsing: .unconditional, help: "Also set the investment account cash line item to this amount and the balancing line item to the opposite amount")
+        @Option(name: .long, parsing: .unconditional, help: "Also set the investment account cash line item to this amount, and the balancing line item to 0 as Banktivity does (cash comes from the security amount)")
         var cashLineAmount: Double?
 
         @Flag(name: .long, help: "Validate a zero-cash transfer-in row and update security basis fields without changing cash line items")

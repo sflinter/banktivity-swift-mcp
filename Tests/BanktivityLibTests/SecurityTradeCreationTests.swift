@@ -121,7 +121,7 @@ struct SecurityTradeCreationTests {
         let accountLine = try #require(lineItems.first { $0.accountId == accountPK })
         let categoryLine = try #require(lineItems.first { $0.accountId == categoryPK })
         #expect(abs(accountLine.amount - 596.06) < 0.000001)
-        #expect(abs(categoryLine.amount + 596.06) < 0.000001)
+        #expect(categoryLine.amount == 0)
         #expect(accountLine.memo == "provider sell")
 
         let sliRequest = NSFetchRequest<NSManagedObject>(entityName: "SecurityLineItem")
@@ -148,8 +148,9 @@ struct SecurityTradeCreationTests {
         #expect(xml.contains("<field type=\"decimal\" name=\"pricePerShare\">12.34</field>"))
         #expect(xml.contains("<field type=\"decimal\" name=\"cost\">30.85</field>"))
         #expect(xml.contains("<field type=\"decimal\" name=\"commission\">1.23</field>"))
-        #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">596.06</field>"))
-        #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">-596.06</field>"))
+        #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">30.85</field>"))
+        #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">0</field>"))
+        #expect(!xml.contains("-596.06"))
         #expect(xml.contains("Account:\(BaseRepository.stringValue(category, "pUniqueID"))"))
     }
 
@@ -192,7 +193,7 @@ struct SecurityTradeCreationTests {
         let accountLine = try #require(lineItems.first { $0.accountId == accountPK })
         let balancingLine = try #require(lineItems.first { $0.accountId == 0 })
         #expect(abs(accountLine.amount + 250000) < 0.000001)
-        #expect(abs(balancingLine.amount - 250000) < 0.000001)
+        #expect(balancingLine.amount == 0)
         #expect(accountLine.memo == "provider sweep purchase")
 
         let trades = try repo.getTrades(
@@ -223,7 +224,7 @@ struct SecurityTradeCreationTests {
         #expect(xml.contains("<field type=\"decimal\" name=\"pricePerShare\">1</field>"))
         #expect(xml.contains("<field type=\"decimal\" name=\"cost\">-250000</field>"))
         #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">-250000</field>"))
-        #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">250000</field>"))
+        #expect(xml.contains("<field type=\"decimal\" name=\"accountAmount\">0</field>"))
     }
 
     @Test("createSecurityTrade spends cash on a buy whatever the amount's sign, and refuses a wrong-signed cash line")

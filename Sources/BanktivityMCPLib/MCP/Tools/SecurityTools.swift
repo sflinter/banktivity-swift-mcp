@@ -289,7 +289,7 @@ func registerSecurityTools(
     registry.register(
         name: "create_security_trade",
         access: .additive,
-        description: "Create a security buy/sell transaction with an investment-account cash line and a balancing unknown/category line. Positive shares create a buy; negative shares create a sell.",
+        description: "Create a security buy/sell transaction with an investment-account cash line and a balancing unknown/category line left at 0, as Banktivity writes trades (cash comes from the security amount). Positive shares create a buy; negative shares create a sell.",
         inputSchema: ToolHelpers.schema(
             properties: [
                 "account_id": ToolHelpers.property(type: "number", description: "Investment account ID"),

@@ -4,6 +4,7 @@
 
 ### Fixed
 - **Trade amount sign (#66):** `securities create-trade` / `create_security_trade` and `update-trade` / `update_security_trade` stored `amount` exactly as given, so a buy entered with a positive cost added that cost to the account's cash instead of spending it (Banktivity stores a buy's security amount, the sync record's `cost`, as negative, and that amount drives cash). The sign now follows the trade: negative for a buy, positive for a sell, whatever the caller passes. A cash-line amount with the wrong sign (positive on a buy, negative on a sell) is refused
+- **Trade balancing line (#67):** `create-trade` and `update-trade --cash-line-amount` put the opposite of the cash amount on the trade's balancing line (unassigned, or the `offset_category_id` category), leaving an uncategorised line, or a category line, the size of the whole trade. Banktivity leaves that line at 0, as every trade it writes shows, and cash comes from the security amount; the CLI now does the same, and the new trade's sync record carries the security amount as the cash line's `accountAmount`
 
 ### Changed
 - **README rewritten:** safety notes up front, how to find a Banktivity 10 vault and grant Full Disk Access, configuration table, CLI and MCP tool tables checked against the code, exit codes, and a section on how the tool works with Banktivity's sync, amounts and running balances
