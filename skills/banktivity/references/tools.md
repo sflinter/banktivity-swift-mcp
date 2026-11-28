@@ -977,7 +977,7 @@ Get investment income history (dividends, interest, capital gains distributions)
 ```
 
 ### update_security_trade
-Correct security fields on an existing trade transaction. `amount` is the security cost/principal and does not change the investment account's cash line. `basis_only_transfer` validates a zero-cash transfer-in (a SECURITY ADJUSTMENT whose cash line is 0) and updates only its basis fields. CLI: `securities update-trade`.
+Correct security fields on an existing trade transaction. `amount` is the security cost/principal; its sign follows the trade (negative for a buy, positive for a sell), and it is what moves the account's cash. `cash_line_amount` also sets the cash line, leaving the balancing line at 0 as Banktivity does. `basis_only_transfer` validates a zero-cash transfer-in (a SECURITY ADJUSTMENT whose cash line is 0) and updates only its basis fields. CLI: `securities update-trade`.
 
 ```json
 {
@@ -985,7 +985,7 @@ Correct security fields on an existing trade transaction. `amount` is the securi
     "transaction_id": { "type": "number", "description": "Transaction ID" },
     "shares": { "type": "number", "description": "Number of shares" },
     "price_per_share": { "type": "number", "description": "Price per share" },
-    "amount": { "type": "number", "description": "Security cost/principal amount. This does not change investment-account cash line items." },
+    "amount": { "type": "number", "description": "Security cost/principal amount. This does not change investment-account cash line items. The sign follows the trade (stored negative for a buy, positive for a sell), and this amount is what moves the account's cash." },
     "commission": { "type": "number", "description": "Commission or fee amount" },
     "symbol": { "type": "string", "description": "Security ticker symbol" },
     "security_id": { "type": "number", "description": "Security ID (alternative to symbol)" },
@@ -1018,8 +1018,9 @@ Rename a security's ticker symbol, display name, or both. Refuses a symbol anoth
 
 ### create_security_trade
 Create a security buy or sell with its investment-account cash line and a
-balancing unknown/category line. Positive shares create a buy; negative shares
-create a sell.
+balancing unknown/category line left at 0, as Banktivity writes trades (cash
+comes from the security amount, whose sign follows the trade). Positive shares
+create a buy; negative shares create a sell. A wrong-signed cash line is refused.
 
 ```json
 {
@@ -1029,7 +1030,7 @@ create a sell.
     "id": { "type": "number", "description": "Security ID (alternative to symbol)" },
     "shares": { "type": "number", "description": "Number of shares. Negative creates a sell; positive creates a buy" },
     "price_per_share": { "type": "number", "description": "Price per share" },
-    "amount": { "type": "number", "description": "Security trade amount/cost" },
+    "amount": { "type": "number", "description": "Security trade amount/cost. The sign follows the trade (stored negative for a buy, positive for a sell), and this amount is what moves the account's cash." },
     "commission": { "type": "number", "description": "Commission or fee amount" },
     "cash_line_amount": { "type": "number", "description": "Investment account cash line amount. Positive for sell inflow, negative for buy outflow" },
     "date": { "type": "string", "description": "Trade date in YYYY-MM-DD format" },

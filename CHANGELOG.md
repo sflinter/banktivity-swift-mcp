@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.19.0 (2026-11-28)
 
 ### Fixed
 - **Trade amount sign (#66):** `securities create-trade` / `create_security_trade` and `update-trade` / `update_security_trade` stored `amount` exactly as given, so a buy entered with a positive cost added that cost to the account's cash instead of spending it (Banktivity stores a buy's security amount, the sync record's `cost`, as negative, and that amount drives cash). The sign now follows the trade: negative for a buy, positive for a sell, whatever the caller passes. A cash-line amount with the wrong sign (positive on a buy, negative on a sell) is refused
