@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Reporting currency in the CLI:** `accounts net-worth` and `accounts summary` ignored `BANKTIVITY_REPORTING_CURRENCY` (only the MCP server read it) and always reported in EUR. On a vault with no exchange rate to EUR that left out every account and printed a net worth of 0. Both commands now read the variable, and take `--reporting-currency` to override it; an unknown code in the flag is refused as a usage error, and one in the variable falls back to EUR with a warning, as in the MCP server
+
 ## v0.19.0 (2026-11-28)
 
 ### Fixed

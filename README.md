@@ -75,7 +75,7 @@ make install        # universal release build, installed to ~/.local/bin
 | Variable | Purpose |
 |---|---|
 | `BANKTIVITY_FILE_PATH` | Path to the `.bank8` vault. The CLI also accepts `--vault`. |
-| `BANKTIVITY_REPORTING_CURRENCY` | Currency that `get_net_worth` and `get_summary` convert every account into, using the vault's own exchange rates (default `EUR`). Accounts with no usable rate are left out and named in the response's warnings. |
+| `BANKTIVITY_REPORTING_CURRENCY` | Currency that `get_net_worth` and `get_summary` (CLI: `accounts net-worth` and `accounts summary`) convert every account into, using the vault's own exchange rates (default `EUR`). The CLI also accepts `--reporting-currency`, which wins over the variable. Accounts with no usable rate are left out and named in the response's warnings. |
 | `BANKTIVITY_STORE_READ_ONLY` | `1`, `true` or `yes` opens the store read-only, so even SQLite housekeeping leaves the vault untouched. Writes then fail at the store layer. SQLite may still open `core.sql-shm` for writing, so treat this as an extra layer, not a substitute for backups. |
 
 ### Claude Code
