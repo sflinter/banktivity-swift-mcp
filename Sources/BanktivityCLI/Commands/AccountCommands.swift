@@ -113,11 +113,12 @@ struct Accounts: AsyncParsableCommand {
         static let configuration = CommandConfiguration(abstract: "Calculate net worth")
 
         @OptionGroup var parent: GlobalOptions
+        @OptionGroup var currency: ReportingCurrencyOptions
 
         func run() async throws {
             let path = try BanktivityCLI.resolveVaultPath(vault: parent.vault)
             let container = try BanktivityCLI.createContainer(vaultPath: path)
-            let accounts = AccountRepository(container: container)
+            let accounts = AccountRepository(container: container, reportingCurrency: currency.resolve())
 
             let netWorth = try accounts.getNetWorth()
             try outputJSON(netWorth, format: parent.format)
@@ -252,11 +253,12 @@ struct Accounts: AsyncParsableCommand {
         static let configuration = CommandConfiguration(abstract: "Get vault summary")
 
         @OptionGroup var parent: GlobalOptions
+        @OptionGroup var currency: ReportingCurrencyOptions
 
         func run() async throws {
             let path = try BanktivityCLI.resolveVaultPath(vault: parent.vault)
             let container = try BanktivityCLI.createContainer(vaultPath: path)
-            let accounts = AccountRepository(container: container)
+            let accounts = AccountRepository(container: container, reportingCurrency: currency.resolve())
             let tags = TagRepository(container: container)
 
             let summary = try accounts.getSummary(tagCount: try tags.list().count)

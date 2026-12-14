@@ -17,16 +17,10 @@ guard let bankFilePath = ProcessInfo.processInfo.environment["BANKTIVITY_FILE_PA
     exit(1)
 }
 
-let rawReportingCurrency = ProcessInfo.processInfo.environment["BANKTIVITY_REPORTING_CURRENCY"]
-let reportingCurrency = ReportingCurrency.resolve(rawReportingCurrency)
-if let rawReportingCurrency,
-   !rawReportingCurrency.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-   rawReportingCurrency.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() != reportingCurrency
-{
-    FileHandle.standardError.write(
-        "Warning: Unknown BANKTIVITY_REPORTING_CURRENCY '\(rawReportingCurrency)'; falling back to \(reportingCurrency)\n"
-            .data(using: .utf8)!
-    )
+let reportingCurrencyConfiguration = ReportingCurrency.configuration()
+let reportingCurrency = reportingCurrencyConfiguration.code
+if let warning = reportingCurrencyConfiguration.warning {
+    FileHandle.standardError.write((warning + "\n").data(using: .utf8)!)
 }
 
 // Verify the file exists
