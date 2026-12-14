@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Cash balance with reinvested buys:** a Buy whose security line is marked reinvest (distribution type 3) was counted as moving no cash, so `accounts balance`, `accounts list`, `net-worth`, statement totals and `accounts recalc-balances` all overstated the account's cash by the cost of every such buy. Brokerage downloads write reinvested distributions this way (the buy's security line holds the cost as `pAmount` and its opposite as `pIncome`, with the dividend as a separate transaction), and Banktivity's own running balance subtracts the cost. `accountAmount` now counts `pAmount` alone for these lines. Checked on a vault with 182 such buys in three accounts: all 288 accounts now end on Banktivity's stored running balance (285 before)
+
 ## v0.19.0 (2026-11-28)
 
 ### Fixed
