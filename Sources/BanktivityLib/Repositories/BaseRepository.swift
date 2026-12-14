@@ -390,9 +390,15 @@ open class BaseRepository: @unchecked Sendable {
     /// figure: `pAmount` (0 for share moves, 210-212) plus `pIncome`, counted
     /// only when the distribution type resolves to cash (1). An unset or 0
     /// distribution type is cash, except for share adjustments (210-212, 250).
-    /// Types 2 and 3 (transfer, reinvest) count as non-cash here; Banktivity
-    /// falls back to cash when the transaction type cannot transfer or reinvest,
-    /// which this does not model. Every other line is amount x exchange rate.
+    /// Types 2 and 3 (transfer, reinvest) count as non-cash, with one
+    /// exception: a Buy (100) cannot reinvest, so Banktivity counts a buy
+    /// marked reinvest (3) as cash, and takes `pAmount` alone. Such lines come
+    /// from brokerage downloads of reinvested distributions and carry
+    /// `pIncome` = -`pAmount`; the income arrives as its own dividend
+    /// transaction, so counting it here too would cancel the purchase.
+    /// Banktivity falls back to cash for other types that cannot transfer or
+    /// reinvest as well, which this does not model. Every other line is
+    /// amount x exchange rate.
     public static func accountAmount(_ lineItem: NSManagedObject) -> Double {
         let baseType = relatedObject(lineItem, "pTransaction")
             .flatMap { relatedObject($0, "pTransactionType") }
@@ -400,6 +406,9 @@ open class BaseRepository: @unchecked Sendable {
         if let baseType, (100...310).contains(baseType),
            let sli = relatedObject(lineItem, "pSecurityLineItem") {
             let raw = intValue(sli, "pDistributionType")
+            if baseType == buyBaseType, raw == reinvestDistributionType {
+                return doubleValue(sli, "pAmount")
+            }
             let distribution = raw == 0 ? (shareAdjustmentBaseTypes.contains(baseType) ? 0 : 1) : raw
             guard distribution == 1 else { return 0 }
             let amount = (210...212).contains(baseType) ? 0 : doubleValue(sli, "pAmount")
@@ -407,6 +416,11 @@ open class BaseRepository: @unchecked Sendable {
         }
         return doubleValue(lineItem, "pTransactionAmount") * effectiveExchangeRate(lineItem)
     }
+
+    /// Buy, the one investment type whose reinvest distribution counts as cash.
+    static let buyBaseType = 100
+    /// `SecurityLineItem.pDistributionType`: 1 cash, 2 transfer, 3 reinvest.
+    static let reinvestDistributionType = 3
 
     /// Move Shares In / Out, Transfer Shares, Split Shares: they move shares, not cash.
     public static let shareAdjustmentBaseTypes: Set<Int> = [210, 211, 212, 250]

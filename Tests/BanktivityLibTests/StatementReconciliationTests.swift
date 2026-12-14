@@ -61,7 +61,20 @@ struct StatementReconciliationTests {
         #expect(try amount(baseType: 210, line: 0, securityAmount: 999, distribution: 1) == 0)
         #expect(try amount(baseType: 212, line: 0, securityAmount: 999) == 0)
         #expect(try amount(baseType: 250, line: 0, securityAmount: 999) == 0)
-        #expect(try amount(baseType: 100, line: 0, securityAmount: 999, distribution: 3) == 0)
+        // Transfer (2) is non-cash for a buy and a sell; reinvest (3) for income.
+        #expect(try amount(baseType: 100, line: 0, securityAmount: -999, distribution: 2) == 0)
+        #expect(try amount(baseType: 101, line: 0, securityAmount: 999, distribution: 2) == 0)
+        #expect(try amount(baseType: 301, line: 0, securityAmount: 0, income: 12.5, distribution: 3) == 0)
+    }
+
+    @Test("A buy marked reinvest spends cash: its amount counts and its income does not")
+    func reinvestBuySpendsCash() throws {
+        // As a brokerage download writes a reinvested distribution: the buy's
+        // security line holds the cost as pAmount and its opposite as pIncome,
+        // and the dividend is a separate transaction. Banktivity's running
+        // balance drops by the cost.
+        #expect(abs(try amount(baseType: 100, line: 0, securityAmount: -1574.09, income: 1574.09, distribution: 3) - (-1574.09)) < 1e-9)
+        #expect(abs(try amount(baseType: 100, line: 0, securityAmount: -250, distribution: 3) - (-250)) < 1e-9)
     }
 
     @Test("A non-investment line is amount x exchange rate, even with a security line")
