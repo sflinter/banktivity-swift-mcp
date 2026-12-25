@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Cost basis of shares moved in (#68):** `securities holdings` / `get_security_holdings` negated every incoming amount, which is right for a buy (stored negative) but gave a negative basis for Move Shares In and Transfer Shares (stored positive). Those now add their amount to the basis, and a split adds none
+- **`securities adjust --amount` help:** described `update-trade`'s behaviour and an option `adjust` does not have; it now says the amount is stored with the sign given
+
 ## v0.19.0 (2026-11-28)
 
 ### Fixed

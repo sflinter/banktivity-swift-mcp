@@ -1856,9 +1856,23 @@ public final class SecurityRepository: BaseRepository, @unchecked Sendable {
 
                 var accum = positions[key] ?? PositionAccum()
                 accum.shares += shares
-                // Buy amounts are negative (outflow), so negate for cost basis
                 if shares > 0 {
-                    accum.costBasis += -amount
+                    let baseType = Self.relatedObject(lineItem, "pTransaction")
+                        .flatMap { Self.relatedObject($0, "pTransactionType") }
+                        .map { Self.intValue($0, "pBaseType") }
+                    switch baseType {
+                    case 210, 212:
+                        // Move Shares In / Transfer Shares: Banktivity stores the
+                        // basis as positive. A few rows are negative, so ignore the
+                        // sign, as getRealizedGains does.
+                        accum.costBasis += abs(amount)
+                    case 250:
+                        // Split Shares: shares change, total basis does not.
+                        break
+                    default:
+                        // Buy amounts are negative (outflow), so negate for cost basis
+                        accum.costBasis += -amount
+                    }
                 }
                 accum.account = account
                 accum.security = security
