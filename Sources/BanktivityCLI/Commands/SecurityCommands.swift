@@ -673,7 +673,7 @@ struct Securities: AsyncParsableCommand {
         @Option(name: .long, help: "Transaction title")
         var title: String?
 
-        @Option(name: .long, parsing: .unconditional, help: "Security cost/principal amount. This does not change investment-account cash line items unless --cash-line-amount is also supplied. The sign follows the trade (stored negative for a buy, positive for a sell), and this amount is what moves the account's cash.")
+        @Option(name: .long, parsing: .unconditional, help: "Security cost/principal amount, stored with the sign given: negative for a buy, positive for a sell or for the cost basis of shares moved in. For a buy or sell it also moves the account's cash; for a share move, transfer or split it does not.")
         var amount: Double?
 
         @Option(name: .long, help: "Movement type. Accepts: \(SecurityRepository.shareMovementTypeNames). Defaults to buy or sell by the sign of --shares")
