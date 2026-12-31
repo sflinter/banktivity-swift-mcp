@@ -847,8 +847,8 @@ Update an existing scheduled transaction.
 {
   "properties": {
     "schedule_id": { "type": "number", "description": "The scheduled transaction ID to update" },
-    "start_date": { "type": "string", "description": "New start date in ISO format" },
-    "next_date": { "type": "string", "description": "New next occurrence date in ISO format" },
+    "start_date": { "type": "string", "description": "New start date in ISO format. Also becomes the next event unless next_date is given; for a schedule already running, give next_date too, or past events can come due again" },
+    "next_date": { "type": "string", "description": "New next event date in ISO format" },
     "repeat_interval": { "type": "number", "description": "New repeat interval" },
     "repeat_multiplier": { "type": "number", "description": "New repeat multiplier" },
     "reminder_days": { "type": "number", "description": "New reminder days" },

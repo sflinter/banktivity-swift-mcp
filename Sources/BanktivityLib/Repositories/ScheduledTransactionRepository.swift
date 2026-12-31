@@ -67,6 +67,7 @@ public final class ScheduledTransactionRepository: BaseRepository, @unchecked Se
             Self.setDate(schedule, "pExternalCalendarNextDate", isoString: startDate)
             schedule.setValue(template, forKey: "pTransactionTemplate")
             schedule.setValue(recurring, forKey: "pRecurringTransaction")
+            Self.markTemplateModified(of: schedule)
         }
 
         // Re-fetch
@@ -95,19 +96,24 @@ public final class ScheduledTransactionRepository: BaseRepository, @unchecked Se
             if let startDate = startDate {
                 Self.setDate(schedule, "pStartDate", isoString: startDate)
                 Self.setDate(schedule, "pEffectiveDateStart", isoString: startDate)
-                // Banktivity's schedule list derives the displayed next event
-                // from the linked recurring object after reopening. Keep its
-                // first unprocessed event in sync with the selector dates.
+            }
+            // Banktivity derives the displayed next event from the linked
+            // recurring object, so the two next dates move together. An explicit
+            // next date wins; otherwise a new start date is also the next event.
+            if let nextEvent = nextDate ?? startDate {
+                Self.setDate(schedule, "pExternalCalendarNextDate", isoString: nextEvent)
                 if let recurring = Self.relatedObject(schedule, "pRecurringTransaction") {
-                    Self.setDate(recurring, "pFirstUnprocessedEventDate", isoString: startDate)
+                    Self.setDate(recurring, "pFirstUnprocessedEventDate", isoString: nextEvent)
+                    // A synced record of its own, so it needs its own stamp.
+                    Self.setNow(recurring, "pModificationDate")
                 }
             }
-            if let nextDate = nextDate { Self.setDate(schedule, "pExternalCalendarNextDate", isoString: nextDate) }
             if let repeatInterval = repeatInterval { schedule.setValue(Int16(repeatInterval), forKey: "pRepeatInterval") }
             if let repeatMultiplier = repeatMultiplier { schedule.setValue(Int16(repeatMultiplier), forKey: "pRepeatMultiplier") }
             if let accountId = accountId { schedule.setValue(accountId, forKey: "pAccountID") }
             if let reminderDays = reminderDays { schedule.setValue(Int16(reminderDays), forKey: "pRemindDaysInAdvance") }
             Self.setNow(schedule, "pModificationDate")
+            Self.markTemplateModified(of: schedule)
             return true
         }
     }
@@ -119,6 +125,8 @@ public final class ScheduledTransactionRepository: BaseRepository, @unchecked Se
                 return false
             }
 
+            Self.markTemplateModified(of: schedule)
+
             // Also delete the recurring transaction
             if let recurring = Self.relatedObject(schedule, "pRecurringTransaction") {
                 ctx.delete(recurring)
@@ -126,6 +134,15 @@ public final class ScheduledTransactionRepository: BaseRepository, @unchecked Se
 
             ctx.delete(schedule)
             return true
+        }
+    }
+
+    /// Banktivity syncs a schedule nested in its template's record
+    /// (`IGGCSyncAccountingTransactionTemplate.schedules`) and finds changed
+    /// templates by `pModificationDate`, so any schedule change must stamp it.
+    private static func markTemplateModified(of schedule: NSManagedObject) {
+        if let template = relatedObject(schedule, "pTransactionTemplate") {
+            setNow(template, "pModificationDate")
         }
     }
 
