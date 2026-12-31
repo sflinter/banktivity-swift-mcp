@@ -60,6 +60,10 @@ public final class ScheduledTransactionRepository: BaseRepository, @unchecked Se
             Self.setNow(schedule, "pCreationTime")
             Self.setNow(schedule, "pModificationDate")
             Self.setDate(schedule, "pStartDate", isoString: startDate)
+            // Banktivity 10.3 reads pEffectiveDateStart for the date shown in
+            // Scheduled Transactions after a ledger is reopened. pStartDate is
+            // still retained for older consumers and CLI read-back.
+            Self.setDate(schedule, "pEffectiveDateStart", isoString: startDate)
             Self.setDate(schedule, "pExternalCalendarNextDate", isoString: startDate)
             schedule.setValue(template, forKey: "pTransactionTemplate")
             schedule.setValue(recurring, forKey: "pRecurringTransaction")
@@ -88,7 +92,16 @@ public final class ScheduledTransactionRepository: BaseRepository, @unchecked Se
                 return false
             }
 
-            if let startDate = startDate { Self.setDate(schedule, "pStartDate", isoString: startDate) }
+            if let startDate = startDate {
+                Self.setDate(schedule, "pStartDate", isoString: startDate)
+                Self.setDate(schedule, "pEffectiveDateStart", isoString: startDate)
+                // Banktivity's schedule list derives the displayed next event
+                // from the linked recurring object after reopening. Keep its
+                // first unprocessed event in sync with the selector dates.
+                if let recurring = Self.relatedObject(schedule, "pRecurringTransaction") {
+                    Self.setDate(recurring, "pFirstUnprocessedEventDate", isoString: startDate)
+                }
+            }
             if let nextDate = nextDate { Self.setDate(schedule, "pExternalCalendarNextDate", isoString: nextDate) }
             if let repeatInterval = repeatInterval { schedule.setValue(Int16(repeatInterval), forKey: "pRepeatInterval") }
             if let repeatMultiplier = repeatMultiplier { schedule.setValue(Int16(repeatMultiplier), forKey: "pRepeatMultiplier") }
