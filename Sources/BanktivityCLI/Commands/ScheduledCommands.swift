@@ -95,10 +95,10 @@ struct Scheduled: AsyncParsableCommand {
         @Argument(help: "Schedule ID")
         var id: Int
 
-        @Option(name: .long, help: "New start date (YYYY-MM-DD)")
+        @Option(name: .long, help: "New start date (YYYY-MM-DD). Also becomes the next event unless --next-date is given; for a schedule already running, give --next-date too, or past events can come due again")
         var startDate: String?
 
-        @Option(name: .long, help: "New next date (YYYY-MM-DD)")
+        @Option(name: .long, help: "New next event date (YYYY-MM-DD)")
         var nextDate: String?
 
         @Option(name: .long, help: "New repeat interval")

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Schedule changes reach other devices:** Banktivity syncs a schedule inside its template's record and the recurring transaction as its own, each found by modification date. Creating, updating or deleting a schedule now stamps the template, and moving the next event stamps the recurring transaction
+- **`scheduled update --next-date`** / `update_scheduled_transaction` `next_date` now moves the event Banktivity shows, not only the calendar date, and wins over a start date given with it. A start date given alone also updates the reported next date
+
 ## v0.19.0 (2026-11-28)
 
 ### Fixed

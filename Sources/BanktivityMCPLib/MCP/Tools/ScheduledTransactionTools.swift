@@ -95,8 +95,8 @@ func registerScheduledTransactionTools(
         inputSchema: ToolHelpers.schema(
             properties: [
                 "schedule_id": ToolHelpers.property(type: "number", description: "The scheduled transaction ID to update"),
-                "start_date": ToolHelpers.property(type: "string", description: "New start date in ISO format"),
-                "next_date": ToolHelpers.property(type: "string", description: "New next occurrence date in ISO format"),
+                "start_date": ToolHelpers.property(type: "string", description: "New start date in ISO format. Also becomes the next event unless next_date is given; for a schedule already running, give next_date too, or past events can come due again"),
+                "next_date": ToolHelpers.property(type: "string", description: "New next event date in ISO format"),
                 "repeat_interval": ToolHelpers.property(type: "number", description: "New repeat interval"),
                 "repeat_multiplier": ToolHelpers.property(type: "number", description: "New repeat multiplier"),
                 "account_id": ToolHelpers.property(type: "string", description: "New account UUID"),
