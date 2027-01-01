@@ -110,6 +110,7 @@ Always redirect stderr with `2>/dev/null` — CoreData prints harmless warnings 
 | `create_tag` | `--name "name"` | Create a new tag |
 | `create_category` | `--name "name" --type expense\|income --parent_path "Parent"` | Create category or subcategory; parent must be a category |
 | `audit_category_entities` | (none) | Lists income/expense rows stored as the wrong entity (should be empty) |
+| `accounts delete` | `--account-id` (CLI only) | Deletes an unused account; refuses if any transaction, statement, template, schedule, budget, loan, report or goal uses it |
 | `categories delete` | `<category_id>` (CLI only) | Deletes an unused category; refuses if any line item uses it |
 
 ### Forex Repair

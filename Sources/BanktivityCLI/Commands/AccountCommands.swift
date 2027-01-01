@@ -7,7 +7,7 @@ import Foundation
 struct Accounts: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Account operations",
-        subcommands: [List.self, Balance.self, NetWorth.self, Spending.self, Income.self, Summary.self, Create.self, RecalcBalances.self]
+        subcommands: [List.self, Balance.self, NetWorth.self, Spending.self, Income.self, Summary.self, Create.self, Delete.self, RecalcBalances.self]
     )
 
     struct List: AsyncParsableCommand {
@@ -30,6 +30,26 @@ struct Accounts: AsyncParsableCommand {
                 includeHidden: includeHidden,
                 includeCategories: includeCategories
             )
+            try outputJSON(result, format: parent.format)
+        }
+    }
+
+    struct Delete: AsyncParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Delete an unused account (refuses one with any history, statements or schedules)")
+
+        @OptionGroup var parent: GlobalOptions
+
+        @Option(name: .long, help: "Account ID")
+        var accountId: Int
+
+        func run() async throws {
+            let path = try BanktivityCLI.resolveVaultPath(vault: parent.vault)
+            let container = try BanktivityCLI.createContainer(vaultPath: path)
+            let writeGuard = BanktivityCLI.createWriteGuard(vaultPath: path)
+            try await guardWrite(writeGuard)
+
+            let accounts = AccountRepository(container: container)
+            let result = try accounts.deleteEmpty(accountId: accountId, syncBlobUpdater: SyncBlobUpdater(container: container))
             try outputJSON(result, format: parent.format)
         }
     }
