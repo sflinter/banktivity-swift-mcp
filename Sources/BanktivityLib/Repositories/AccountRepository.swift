@@ -302,6 +302,111 @@ public final class AccountRepository: BaseRepository, @unchecked Sendable {
         throw ToolError.notFound("Failed to retrieve created account")
     }
 
+    /// Whether a stored value refers to an identifier. Unreadable values return true.
+    static func mayMention(_ value: Any?, identifier: String) -> Bool {
+        switch value {
+        case nil, is NSNull, is NSNumber, is Date, is DateComponents: return false
+        case let text as String: return text.localizedCaseInsensitiveContains(identifier)
+        case let id as UUID: return id.uuidString.caseInsensitiveCompare(identifier) == .orderedSame
+        case let list as [Any]: return list.contains { mayMention($0, identifier: identifier) }
+        case let set as NSSet: return set.allObjects.contains { mayMention($0, identifier: identifier) }
+        case let set as NSOrderedSet: return set.array.contains { mayMention($0, identifier: identifier) }
+        case let map as [AnyHashable: Any]:
+            return map.contains { mayMention($0.key.base, identifier: identifier) || mayMention($0.value, identifier: identifier) }
+        case let data as Data:
+            if data.isEmpty { return false }
+            if let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) { return plistMentions(plist, identifier) }
+            if let json = try? JSONSerialization.jsonObject(with: data) { return mayMention(json, identifier: identifier) }
+            return true
+        default: return true
+        }
+    }
+
+    /// Keyed archives are property lists whose object references have no public type; they carry no text, so they are skipped.
+    private static func plistMentions(_ value: Any, _ identifier: String) -> Bool {
+        if let list = value as? [Any] { return list.contains { plistMentions($0, identifier) } }
+        if let map = value as? [String: Any] { return map.contains { $0.key.localizedCaseInsensitiveContains(identifier) || plistMentions($0.value, identifier) } }
+        if let text = value as? String { return text.localizedCaseInsensitiveContains(identifier) }
+        if let data = value as? Data {
+            if data.count == 16, let id = UUID(uuidString: identifier), withUnsafeBytes(of: id.uuid, { Data($0) }) == data { return true }
+            return data.count != 16 && mayMention(data, identifier: identifier)
+        }
+        return false
+    }
+
+    /// Delete an account that has no history. Anything that would take financial
+    /// records with it is refused, so this only removes unused accounts.
+    public func deleteEmpty(accountId: Int, syncBlobUpdater: SyncBlobUpdater? = nil) throws -> AccountDTO {
+        struct Deleted: Sendable { let dto: AccountDTO; let uuid: String }
+        let deleted: Deleted = try performWriteReturning { [self] ctx in
+            guard let account = try fetchByPK(entityName: "Account", pk: accountId, in: ctx) else {
+                throw ToolError.notFound("Account not found: \(accountId)")
+            }
+            guard account.entity.name == "PrimaryAccount",
+                  Self.intValue(account, "pAccountClass") < AccountClass.income else {
+                throw ToolError.invalidInput("Account \(accountId) is a category; use categories delete")
+            }
+            // Any populated relationship other than these shared lookups means the account is in use.
+            let shared: Set<String> = ["currency", "organization"]
+            for (name, relationship) in account.entity.relationshipsByName where !shared.contains(name) {
+                let used = relationship.isToMany
+                    ? !Self.relatedSet(account, name).isEmpty
+                    : Self.relatedObject(account, name) != nil
+                guard !used else {
+                    throw ToolError.invalidInput("Account \(accountId) is not empty (\(name)); only unused accounts can be deleted")
+                }
+            }
+            // Templates, schedules, budgets and loans refer to accounts by identifier (some as lists), not by relationship.
+            let uuid = Self.stringValue(account, "pUniqueID")
+            let model = ctx.persistentStoreCoordinator?.managedObjectModel
+            for entity in model?.entities ?? [] where !entity.isAbstract {
+                guard let entityName = entity.name, !uuid.isEmpty else { continue }
+                let keys = entity.attributesByName.filter {
+                    $0.value.attributeType == .stringAttributeType && $0.key.lowercased().contains("account")
+                }.keys
+                for key in keys {
+                    let request = NSFetchRequest<NSManagedObject>(entityName: entityName)
+                    request.predicate = NSPredicate(format: "%K CONTAINS %@", key, uuid)
+                    guard try ctx.count(for: request) == 0 else {
+                        throw ToolError.invalidInput("Account \(accountId) is used by \(entityName); only unused accounts can be deleted")
+                    }
+                }
+            }
+            // Group is handled below: it only holds the sidebar order, which lists every account the app has shown.
+            // These keep account identifiers in lists and encoded settings. Anything that cannot be read counts as in use.
+            for entityName in ["Budget", "Report", "Goal"] {
+                guard let entity = model?.entitiesByName[entityName] else { continue }
+                let keys = entity.attributesByName.filter {
+                    [.transformableAttributeType, .binaryDataAttributeType].contains($0.value.attributeType)
+                }.keys
+                guard !keys.isEmpty else { continue }
+                for object in try ctx.fetch(NSFetchRequest<NSManagedObject>(entityName: entityName)) {
+                    for key in keys where Self.mayMention(object.value(forKey: key), identifier: uuid) {
+                        throw ToolError.invalidInput("Account \(accountId) is, or may be, used by \(entityName); only unused accounts can be deleted")
+                    }
+                }
+            }
+            // Banktivity takes a deleted account out of the sidebar list and stamps the group, so do the same.
+            if !uuid.isEmpty, model?.entitiesByName["Group"]?.attributesByName["pItems"] != nil {
+                for group in try ctx.fetch(NSFetchRequest<NSManagedObject>(entityName: "Group"))
+                where Self.mayMention(group.value(forKey: "pItems"), identifier: uuid) {
+                    guard let items = group.value(forKey: "pItems") as? Data, let updated = SidebarItems.removing(uuid, from: items) else {
+                        throw ToolError.invalidInput("Account \(accountId) is in a sidebar list this version cannot update; delete it in Banktivity")
+                    }
+                    group.setValue(updated as NSData, forKey: "pItems")
+                    Self.setNow(group, "pModificationDate")
+                }
+            }
+            let dto = mapToDTO(account)
+            ctx.delete(account)
+            return Deleted(dto: dto, uuid: uuid)
+        }
+        if let updater = syncBlobUpdater, !deleted.uuid.isEmpty {
+            updater.deleteSyncRecord(entityUUID: deleted.uuid)
+        }
+        return deleted.dto
+    }
+
     // MARK: - Aggregate Helpers
 
     /// Sum account-currency amounts for LineItems matching a predicate, using

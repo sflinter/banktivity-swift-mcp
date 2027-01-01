@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **Account delete:** `accounts delete --account-id` removes an account nothing refers to. It refuses accounts with transactions, statements or children, and those named by templates, schedules, budgets, loans, reports or goals; settings it cannot read count as in use. Like Banktivity, it also takes the account out of the sidebar group and stamps that group
+
 ## v0.19.0 (2026-11-28)
 
 ### Fixed

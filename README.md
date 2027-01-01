@@ -119,7 +119,7 @@ banktivity-cli export turtle --output vault.ttl
 
 | Group | Subcommands |
 |---|---|
-| `accounts` | `list`, `balance`, `net-worth`, `spending`, `income`, `summary`, `create`, `recalc-balances` |
+| `accounts` | `list`, `balance`, `net-worth`, `spending`, `income`, `summary`, `create`, `delete`, `recalc-balances` |
 | `transactions` | `list`, `search`, `get`, `create`, `update`, `delete`, `repair-forex`, `sync-info` |
 | `line-items` | `get`, `add`, `update`, `delete` |
 | `categories` | `list`, `get`, `tree`, `create`, `delete`, `audit-entities` |
